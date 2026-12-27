@@ -15,6 +15,7 @@ namespace KK_MoreAccessoryParents
 
         private static readonly List<TMP_Dropdown> Dropdowns = new List<TMP_Dropdown>();
         private static readonly List<Toggle> Toggles = new List<Toggle>();
+        internal static bool SuppressSelectionEvents;
 
         public static void CreateInterface()
         {
@@ -225,8 +226,34 @@ namespace KK_MoreAccessoryParents
             return false;
         }
 
+        /// <summary>Sync the extended UI toggles/dropdowns when switching selected accessories, without writing parents.</summary>
+        internal static void SyncUI(string boneName)
+        {
+            for (var i = 0; i < Toggles.Count; i++)
+                if (Toggles[i] != null) Toggles[i].isOn = false;
+
+            var found = false;
+            for (var groupIndex = 0; groupIndex < InterfaceEntries.BoneList.Length && groupIndex < Dropdowns.Count; groupIndex++)
+            {
+                var bones = InterfaceEntries.BoneList[groupIndex].GetBoneNames(false);
+                var elementIndex = bones.ToList().IndexOf(boneName);
+                if (elementIndex < 0)
+                {
+                    Dropdowns[groupIndex].value = 0;
+                    continue;
+                }
+                Dropdowns[groupIndex].value = elementIndex;
+                if (groupIndex < Toggles.Count && Toggles[groupIndex] != null)
+                    Toggles[groupIndex].isOn = true;
+                found = true;
+            }
+            if (!found && boneName == null)
+                for (var i = 0; i < Dropdowns.Count; i++) Dropdowns[i].value = 0;
+        }
+
         private static void OnSelectionChanged()
         {
+            if (SuppressSelectionEvents) return;
             var i = Toggles.FindIndex(toggle => toggle.isOn);
             if (i < 0)
                 return;

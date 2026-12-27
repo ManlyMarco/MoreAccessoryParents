@@ -238,17 +238,33 @@ namespace KK_MoreAccessoryParents
             [HarmonyPatch(typeof(CustomAcsParentWindow), nameof(CustomAcsParentWindow.SelectParent))]
             public static bool SelectParentHook(CustomAcsParentWindow __instance, string parentKey, ref int __result)
             {
-                if (TrySetSelectedBone(parentKey, ref __result))
+                for (var i = 0; i < __instance.tglParent.Length; i++)
+                    __instance.tglParent[i].isOn = false;
+
+                Interface.SuppressSelectionEvents = true;
+                try
+                {
+                    if (TrySetSelectedBone(parentKey, ref __result))
+                    {
+                        Interface.SyncUI(parentKey);
+                        return false;
+                    }
+
+                    Interface.SyncUI(null);
+
+                    // Fall back to stock logic
+                    var num = Array.IndexOf(SelectParentHookCache, parentKey);
+
+                    if (num != -1)
+                        __instance.tglParent[num].isOn = true;
+
+                    __result = num;
                     return false;
-
-                // Fall back to stock logic
-                var num = Array.IndexOf(SelectParentHookCache, parentKey);
-
-                if (num != -1)
-                    __instance.tglParent[num].isOn = true;
-
-                __result = num;
-                return false;
+                }
+                finally
+                {
+                    Interface.SuppressSelectionEvents = false;
+                }
             }
 
             private static bool TrySetSelectedBone(string parentKey, ref int resultEnumId)
